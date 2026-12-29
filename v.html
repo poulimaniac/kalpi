@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8"><title>Ψηφοφορία</title><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17090d"><meta name="description" content="Ανώνυμη ψηφοφορία του stream."><link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Commissioner;src:url(fonts/la.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Commissioner;src:url(fonts/el.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0370-03FF}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;background:linear-gradient(#4a0c16,#17090d 60%);background-attachment:fixed;color:#fff6e4;font:500 18px/1.4 Commissioner,sans-serif;display:grid;align-content:center;padding:28px 20px}main{width:100%;max-width:460px;margin:auto}
+h1{font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.018em;margin:0 0 22px;text-wrap:balance}
+button{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:10px 18px;margin-top:10px;border:0;border-radius:14px;background:#fff6e4;color:#22120f;font:700 20px/1.2 Commissioner,sans-serif;text-align:left;cursor:pointer}button>*{position:relative}button i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}button u{position:absolute;inset:0 auto 0 0;background:var(--c);opacity:.3;width:0;transition:width .5s}button span{flex:1}button b{font-weight:800}button.me{box-shadow:0 0 0 4px #eec277}button:disabled{cursor:default}button:focus-visible{outline:3px solid #eec277;outline-offset:3px}
+p{color:#e2cfc0;margin:20px 0 0}@media(prefers-reduced-motion:reduce){button u{transition:none}}
+</style></head><body><main><h1 id="q">Περίμενε την ερώτηση</h1><div id="o"></div><p id="s" role="status">Συνδέεται…</p></main>
+<script type="module">
+import { guest, vid } from './vote.js';
+const $ = s => document.querySelector(s), get = k => { try { return localStorage.getItem(k); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
+let dev = get('kalpi.dev'); if (!dev) put('kalpi.dev', dev = crypto.randomUUID()); let cur, mine = -1, ok = false, n = 0, tm = 0;
+const id = location.hash.slice(1).toLowerCase(), say = t => $('#s').textContent = t;
+function draw() {
+  $('#q').textContent = cur.q; const t = cur.c.reduce((a, b) => a + b, 0), show = mine >= 0 || !cur.open;
+  if ($('#o').dataset.q !== cur.id) { $('#o').dataset.q = cur.id; $('#o').replaceChildren(...cur.o.map((x, i) => { const b = document.createElement('button'); b.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(cur.k?.[i]) ? cur.k[i] : '#33208a'); b.innerHTML = '<u></u><i></i><span></span><b></b>'; b.querySelector('span').textContent = x; b.onclick = () => pick(i); return b; })); }
+  [...$('#o').children].forEach((b, i) => { b.disabled = !cur.open; b.className = i === mine ? 'me' : ''; const p = t ? Math.round(cur.c[i] / t * 100) : 0; b.querySelector('u').style.width = show ? p + '%' : 0; b.querySelector('b').textContent = show ? p + '%' : ''; });
+  say(!cur.open ? `Έκλεισε με ${t} ${t === 1 ? 'ψήφο' : 'ψήφους'}. Άσε τη σελίδα ανοιχτή για την επόμενη.` : mine < 0 ? 'Ανώνυμα. Δεν ζητάει όνομα και στο stream φαίνονται μόνο τα σύνολα.' : ok ? 'Μέτρησε. Μπορείς να την αλλάξεις όσο είναι ανοιχτή.' : 'Στέλνεται…');
+}
+async function pick(i) { mine = i; ok = false; put('kalpi.v', cur.id + '|' + i); draw(); clearInterval(tm); n = 0; const q = cur.id, v = await vid(dev, q), go = () => { if (ok || cur.id !== q || !cur.open) return clearInterval(tm); if (n++ > 6) { clearInterval(tm); return say('Δεν έφτασε. Πάτα ξανά.'); } G.send(q, mine, v); }; go(); tm = setInterval(go, 3500); }
+const G = /^[a-z2-9]{10}$/.test(id) ? guest(id, async s => { if (cur?.id !== s.id) { const [a, b] = (get('kalpi.v') || '').split('|'); mine = a === s.id ? +b : -1; ok = false; } cur = s; if (mine >= 0 && s.h.includes((await vid(dev, s.id)).slice(0, 6))) ok = true; draw(); }, k => { if (!cur) say(k ? 'Η ερώτηση θα φανεί εδώ μόλις ανοίξει.' : 'Συνδέεται…'); }) : say('Το link δεν είναι ολόκληρο. Άνοιξέ το ξανά από το chat.');
+addEventListener('hashchange', () => location.reload());
+</script></body></html>

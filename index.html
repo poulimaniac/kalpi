@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#17090d"><title>Η Κάλπη</title><link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Commissioner;src:url(fonts/la.woff2) format('woff2');font-weight:300 900;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Commissioner;src:url(fonts/el.woff2) format('woff2');font-weight:300 900;unicode-range:U+0370-03FF}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-content:center;padding:24px;background:radial-gradient(circle at 50% 30%,#7a1220,#17090d 75%);color:#fff6e4;font:500 18px/1.4 Commissioner,sans-serif}main{width:min(360px,calc(100vw - 48px));text-align:center}
+main>img{height:120px;display:block;margin:0 auto 14px}main>img+img{height:52px;margin-bottom:32px}form{text-align:left}label{font-weight:700;display:block;margin-bottom:8px}input,button{font:700 20px Commissioner,sans-serif;width:100%;min-height:56px;border:0;border-radius:14px;padding:0 18px;color:#22120f;background:#fff6e4}button{margin-top:12px;background:#eec277;cursor:pointer}:focus-visible{outline:3px solid #eec277;outline-offset:3px}p{min-height:26px;color:#e2cfc0}
+</style></head><body><main><img src="logo.svg" alt=""><img src="wordmark.svg" alt="Η Κάλπη"><form><label for="k">Κωδικός</label><input id="k" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button>Άνοιξε</button></form><p role="status"></p></main>
+<script>(()=>{const D={"salt":"S2FscGktMjAyNy1zYWx0IQ==","N":600000,"iv":"iv+I3JSzSNLAQMl4","ti":"akDrD5Y41nYOJ9UQ","t":"W7NJ/tULuoux0I1KGfs/Rzhe","v":"my8o8h2q"};
+const u=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,''),say=t=>{const p=document.querySelector('p');if(p)p.textContent=t},te=new TextEncoder,td=new TextDecoder;
+// στη συσκευή μένει μόνο κλειδί που δεν διαβάζεται, ποτέ ο κωδικός
+const db=(m,v)=>new Promise(ok=>{try{const r=indexedDB.open('kalpi1',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>ok();r.onsuccess=()=>{const s=r.result.transaction('k','readwrite').objectStore('k'),q=m==='put'?s.put(v,1):m==='del'?s.delete(1):s.get(1);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()}}catch{ok()}});
+const key=async p=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:u(D.salt),iterations:D.N},await crypto.subtle.importKey('raw',te.encode(p),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
+const pack=fetch('k.bin?'+D.v).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});pack.catch(()=>{});
+async function open(k){await crypto.subtle.decrypt({name:'AES-GCM',iv:u(D.ti)},k,u(D.t)).catch(()=>{throw'pw'});await db('put',k);say('Ανοίγει…');const b=await crypto.subtle.decrypt({name:'AES-GCM',iv:u(D.iv)},k,await pack),n=new DataView(b).getUint32(0),H=JSON.parse(td.decode(new Uint8Array(b,4,n))),F={};let o=4+n;
+ for(const[p,l,t]of H.files){F[p]=URL.createObjectURL(new Blob([new Uint8Array(b,o,l)],{type:t}));o+=l}
+ window.__f=F;const h=H.html.replace(/@@([^@]+)@@/g,(_,p)=>F[p]);document.open();document.write(h);document.close()}
+const fail=e=>say(e==='pw'?'Λάθος κωδικός. Δοκίμασε ξανά.':'Δεν φόρτωσε. Κοίτα τη σύνδεση και ξαναδοκίμασε.');
+const m=location.hash.match(/^#k-([\w-]+)$/);if(m)history.replaceState(null,'',location.pathname);
+(async()=>{const k=m?await key(norm(m[1])):await db('get');if(!k)return;try{await open(k)}catch(e){if(e==='pw')await db('del');fail(e)}})();
+document.querySelector('form').onsubmit=e=>{e.preventDefault();say('Ανοίγει…');key(norm(document.querySelector('input').value)).then(open).catch(fail)}})()</script></body></html>
